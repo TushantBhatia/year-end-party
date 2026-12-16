@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Great Christmas Gift Exchange</title>
+<meta name="description" content="21 December · 12–1 PM. Bring one beautifully wrapped gift and roll the dice. Ho ho ho!">
+<meta property="og:title" content="🎁 The Great Christmas Gift Exchange">
+<meta property="og:description" content="21 December · 12–1 PM. One gift, one dice, six possibilities.">
+<meta name="theme-color" content="#0f3d2e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: warm, mischievous, office-Christmas fun.
+IDEA: the invite is itself a wrapped present you unwrap; inside, the dice that decides your fate.
+PICTURE: a big ribboned gift box that opens, then a rollable 3D dice over falling snow.
+COLOUR and TYPE: evergreen field, cranberry red, warm gold, snow white; Lilita One display + Nunito body.
+LAYOUT: unwrap screen -> hero with countdown -> mission + details -> dice -> checklist -> footer.
+*/
+:root{--pine:#0f3d2e;--pine2:#164e3b;--red:#c8102e;--red2:#e23a4f;--gold:#f2c14e;--snow:#fdfbf7;--ink:#fdfbf7;--dim:#cfe3d8;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--pine);color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Lilita One",system-ui,sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(4vw,16px)}
+section{padding:clamp(44px,7vw,84px) 0}
+canvas#snow{position:fixed;inset:0;pointer-events:none;z-index:1}
+main,footer{position:relative;z-index:2}
+
+/* unwrap screen */
+#gate{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#1d6247,#0b2e22 70%);text-align:center;padding:24px;transition:opacity .6s .5s,visibility .6s .5s}
+#gate.open{opacity:0;visibility:hidden}
+#gate p{color:var(--gold);font-family:"Lilita One";font-size:clamp(20px,4vw,28px);margin:0 0 26px}
+.box{position:relative;width:min(240px,60vw);aspect-ratio:1;margin:0 auto;background:none;border:0;padding:0;animation:wiggle 2.4s ease-in-out infinite}
+.box .body{position:absolute;left:4%;right:4%;bottom:0;height:72%;background:var(--red);border-radius:8px;box-shadow:inset 0 -14px 0 rgba(0,0,0,.18)}
+.box .lid{position:absolute;left:0;right:0;top:14%;height:20%;background:var(--red2);border-radius:8px;box-shadow:0 6px 0 rgba(0,0,0,.18);transition:transform .7s cubic-bezier(.3,1.6,.5,1)}
+.box .rv{position:absolute;left:50%;top:14%;bottom:0;width:14%;margin-left:-7%;background:var(--gold)}
+.box .rh{position:absolute;left:4%;right:4%;top:56%;height:12%;background:var(--gold)}
+.box .bow{position:absolute;left:50%;top:0;width:46%;margin-left:-23%;height:22%;transition:transform .7s cubic-bezier(.3,1.6,.5,1)}
+.box .bow i{position:absolute;top:0;width:50%;height:100%;border:10px solid var(--gold);border-radius:50% 50% 10% 50%}
+.box .bow i:first-child{left:0;transform:rotate(-20deg)}.box .bow i:last-child{right:0;transform:rotate(20deg) scaleX(-1)}
+#gate.open .lid,#gate.open .bow{transform:translateY(-140%) rotate(-18deg)}
+.tap{margin-top:26px;color:var(--dim);font-weight:800;letter-spacing:.02em}
+.skip{display:block;margin:14px auto 0;background:none;border:0;color:var(--dim);text-decoration:underline;font-size:14px}
+@keyframes wiggle{0%,80%,100%{transform:rotate(0)}84%{transform:rotate(-4deg)}88%{transform:rotate(4deg)}92%{transform:rotate(-3deg)}96%{transform:rotate(2deg)}}
+
+/* hero */
+.hero{min-height:92svh;display:grid;align-content:center;padding:60px max(4vw,16px) 30px}
+.hoho{display:inline-block;background:var(--snow);color:var(--red);font-family:"Lilita One";padding:8px 16px;border-radius:999px;transform:rotate(-3deg);font-size:18px}
+.hero h1{font-size:clamp(46px,9vw,96px);margin:20px 0 0}
+.hero h1 span{color:var(--gold);display:block}
+.hero .lede{font-size:clamp(18px,2.4vw,22px);color:var(--dim);max-width:620px;margin:18px 0 0}
+.clock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:560px;margin-top:34px}
+.clock div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:14px 6px 10px;text-align:center}
+.clock b{display:block;font-family:"Lilita One";font-size:clamp(28px,6vw,46px);color:var(--gold);font-weight:400;font-variant-numeric:tabular-nums;line-height:1.1}
+.clock span{font-size:13px;color:var(--dim)}
+.status{margin-top:12px;color:var(--gold);font-weight:800;min-height:1.6em}
+
+/* details */
+.ticket{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);background:var(--snow);color:#1f2a24;border-radius:22px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.mission{padding:clamp(22px,4vw,36px)}
+.mission .tag{display:inline-block;background:var(--red);color:#fff;font-weight:800;font-size:13px;padding:4px 12px;border-radius:999px}
+.mission h2{font-size:clamp(30px,4.6vw,42px);color:var(--pine);margin:14px 0 10px}
+.mission p{margin:0 0 10px}
+.facts{background:var(--red);color:#fff;padding:clamp(22px,4vw,36px);display:grid;align-content:center;gap:18px;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.06) 0 14px,transparent 14px 28px)}
+.fact span{display:block;font-size:13px;font-weight:800;opacity:.85;letter-spacing:.04em}
+.fact b{font-family:"Lilita One";font-weight:400;font-size:clamp(26px,4vw,34px);line-height:1.1}
+.cal{display:flex;flex-wrap:wrap;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-radius:999px;border:2px solid currentColor;background:none;color:inherit;text-decoration:none;font-weight:800;font-size:15px}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#2a1d00}
+.btn:hover{transform:translateY(-2px)}
+
+/* dice */
+.dice-zone{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,50px);align-items:center}
+.dice-zone h2{font-size:clamp(32px,5vw,50px)}
+.dice-zone p{color:var(--dim)}
+.stage{display:grid;place-items:center;min-height:300px;perspective:900px}
+.cube{position:relative;width:130px;height:130px;transform-style:preserve-3d;transform:rotateX(-25deg) rotateY(35deg);transition:transform 1.4s cubic-bezier(.2,.9,.25,1.05)}
+.face{position:absolute;inset:0;background:var(--snow);border-radius:20px;box-shadow:inset 0 0 0 4px #e9e1d2;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:18px;gap:4px}
+.face i{width:22px;height:22px;border-radius:50%;background:var(--red);place-self:center}
+.f1{transform:translateZ(65px)}.f6{transform:rotateY(180deg) translateZ(65px)}
+.f2{transform:rotateY(90deg) translateZ(65px)}.f5{transform:rotateY(-90deg) translateZ(65px)}
+.f3{transform:rotateX(90deg) translateZ(65px)}.f4{transform:rotateX(-90deg) translateZ(65px)}
+.shadow{width:130px;height:18px;border-radius:50%;background:rgba(0,0,0,.35);filter:blur(6px);margin-top:28px}
+.result{min-height:92px;margin-top:18px;background:rgba(255,255,255,.08);border-left:5px solid var(--gold);border-radius:12px;padding:14px 18px}
+.result b{display:block;font-family:"Lilita One";font-weight:400;font-size:24px;color:var(--gold)}
+.small{font-size:14px;color:var(--dim)}
+
+/* checklist */
+.check{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:22px}
+.check label{display:flex;gap:14px;align-items:center;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:14px 16px;cursor:pointer;min-height:58px}
+.check input{width:24px;height:24px;accent-color:var(--gold);flex:none}
+.check label:has(input:checked){border-color:var(--gold);background:rgba(242,193,78,.14)}
+.check label:has(input:checked) span{text-decoration:line-through;opacity:.7}
+.meter{height:12px;background:rgba(255,255,255,.12);border-radius:99px;margin-top:18px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--red2),var(--gold));transition:width .4s}
+.ready{margin-top:10px;font-weight:800;color:var(--gold);min-height:1.6em}
+
+footer{background:var(--red);text-align:center;padding:26px 16px;font-family:"Lilita One";font-size:clamp(20px,3vw,26px)}
+footer small{display:block;font-family:Nunito;font-size:14px;opacity:.85;margin-top:4px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,120px);visibility:hidden;background:var(--gold);color:#2a1d00;font-weight:800;padding:12px 18px;border-radius:12px;transition:transform .3s,visibility .3s;z-index:40}
+.toast.on{transform:translate(-50%,0);visibility:visible}
+
+@media(max-width:760px){
+  .ticket,.dice-zone,.check{grid-template-columns:minmax(0,1fr)}
+  .stage{min-height:240px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<div id="gate" role="dialog" aria-label="Unwrap the invite">
+  <div>
+    <p>Ho ho ho! Something's coming your way…</p>
+    <button class="box" id="box" aria-label="Unwrap the invite">
+      <span class="body"></span><span class="rv"></span><span class="rh"></span><span class="lid"></span>
+      <span class="bow"><i></i><i></i></span>
+    </button>
+    <div class="tap">Tap the gift to unwrap 🎁</div>
+    <button class="skip" id="skip">Skip</button>
+  </div>
+</div>
+
+<main>
+<header class="hero wrap">
+  <div><span class="hoho">HO HO HO! 🎅</span></div>
+  <h1>The Great Christmas <span>Gift Exchange</span></h1>
+  <p class="lede">An exciting gift exchange filled with mystery, a little luck, unexpected twists and lots of laughter.</p>
+  <div class="clock" id="clock">
+    <div><b id="d">00</b><span>days</span></div><div><b id="h">00</b><span>hours</span></div>
+    <div><b id="m">00</b><span>minutes</span></div><div><b id="s">00</b><span>seconds</span></div>
+  </div>
+  <div class="status" id="status"></div>
+</header>
+
+<section style="padding-top:10px">
+  <div class="wrap">
+    <div class="ticket">
+      <div class="mission">
+        <span class="tag">YOUR MISSION</span>
+        <h2>Bring one beautifully wrapped gift 🎁</h2>
+        <p>…and let the Christmas magic do the rest. Don't forget to bring your festive spirit too!</p>
+        <div class="cal" style="margin-top:18px">
+          <button class="btn gold" id="ics">📅 Add to calendar</button>
+          <a class="btn" id="gcal" target="_blank" rel="noopener" style="color:var(--pine)">Google</a>
+          <a class="btn" id="ocal" target="_blank" rel="noopener" style="color:var(--pine)">Outlook</a>
+        </div>
+      </div>
+      <div class="facts">
+        <div class="fact"><span>SAVE THE DATE</span><b>Monday, 21 December</b></div>
+        <div class="fact"><span>TIME</span><b>12 PM – 1 PM</b></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap dice-zone">
+    <div>
+      <h2>One dice. Six possibilities. 🎲</h2>
+      <p>Will you be lucky with the dice? There's only one way to find out. Warm up your rolling hand here.</p>
+      <div class="result" id="result" aria-live="polite"><b>Ready when you are</b>Tap the dice or the button to roll.</div>
+      <div style="margin-top:16px"><button class="btn gold" id="roll">Roll the dice</button></div>
+      <p class="small" style="margin-top:14px">Just for fun! The real dice rules stay a surprise until the day. 😉</p>
+    </div>
+    <div class="stage">
+      <div>
+        <div class="cube" id="cube" role="button" tabindex="0" aria-label="Roll the dice">
+          <div class="face f1"></div><div class="face f2"></div><div class="face f3"></div>
+          <div class="face f4"></div><div class="face f5"></div><div class="face f6"></div>
+        </div>
+        <div class="shadow"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <h2 style="font-size:clamp(30px,4.6vw,44px)">Santa's checklist ✅</h2>
+    <div class="check" id="check">
+      <label><input type="checkbox" data-k="buy"><span>Pick a gift</span></label>
+      <label><input type="checkbox" data-k="wrap"><span>Wrap it beautifully</span></label>
+      <label><input type="checkbox" data-k="cal"><span>Block 12–1 PM on 21 Dec</span></label>
+      <label><input type="checkbox" data-k="spirit"><span>Pack my festive spirit</span></label>
+    </div>
+    <div class="meter" aria-hidden="true"><i id="bar"></i></div>
+    <div class="ready" id="ready"></div>
+  </div>
+</section>
+</main>
+
+<footer>Let's make this Christmas unforgettable! 🎄<small>See you all there 🎁</small></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+  const START = new Date("2026-12-21T12:00:00+05:30"), END = new Date("2026-12-21T13:00:00+05:30");
+  const TITLE = "The Great Christmas Gift Exchange";
+  const $ = id => document.getElementById(id);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const toast = m => { const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2200); };
+
+  /* snow */
+  const cv = $("snow"), cx = cv.getContext("2d");
+  let flakes = [];
+  const fit = () => { cv.width = innerWidth; cv.height = innerHeight;
+    flakes = Array.from({ length: Math.min(140, Math.round(innerWidth / 9)) }, () => ({ x: Math.random() * cv.width, y: Math.random() * cv.height, r: 1 + Math.random() * 2.6, s: .3 + Math.random() * .9, w: Math.random() * 6.28 })); };
+  fit(); addEventListener("resize", fit);
+  const snow = () => {
+    cx.clearRect(0, 0, cv.width, cv.height); cx.fillStyle = "rgba(255,255,255,.8)";
+    for (const f of flakes) {
+      f.y += f.s; f.w += .01; f.x += Math.sin(f.w) * .4;
+      if (f.y > cv.height + 4) { f.y = -4; f.x = Math.random() * cv.width; }
+      cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 6.28); cx.fill();
+    }
+    requestAnimationFrame(snow);
+  };
+  if (!reduce) snow();
+
+  /* confetti burst */
+  const burst = () => {
+    if (reduce) return;
+    const cols = ["#c8102e", "#f2c14e", "#fdfbf7", "#2fa36b"];
+    for (let i = 0; i < 60; i++) {
+      const p = document.createElement("i");
+      const a = Math.random() * 6.28, d = 120 + Math.random() * 260;
+      p.style.cssText = `position:fixed;left:50%;top:45%;width:9px;height:14px;background:${cols[i % 4]};z-index:35;border-radius:2px;pointer-events:none;transition:transform 1.1s cubic-bezier(.2,.8,.3,1),opacity 1.1s`;
+      document.body.appendChild(p);
+      requestAnimationFrame(() => { p.style.transform = `translate(${Math.cos(a) * d}px,${Math.sin(a) * d + 160}px) rotate(${Math.random() * 720}deg)`; p.style.opacity = "0"; });
+      setTimeout(() => p.remove(), 1200);
+    }
+  };
+
+  /* unwrap */
+  document.body.style.overflow = "hidden";
+  const open = fx => { $("gate").classList.add("open"); document.body.style.overflow = ""; if (fx) burst(); };
+  $("box").addEventListener("click", () => open(true));
+  $("skip").addEventListener("click", () => open(false));
+
+  /* countdown */
+  const pad = n => String(n).padStart(2, "0");
+  const tick = () => {
+    const now = Date.now(), ms = START - now;
+    if (ms > 0) {
+      const t = Math.floor(ms / 1000);
+      $("d").textContent = pad(Math.floor(t / 86400)); $("h").textContent = pad(Math.floor(t % 86400 / 3600));
+      $("m").textContent = pad(Math.floor(t % 3600 / 60)); $("s").textContent = pad(t % 60);
+      $("status").textContent = ms < 86400000 ? "🎄 It's almost gift o'clock!" : "";
+    } else {
+      $("clock").style.display = "none";
+      $("status").textContent = now < END ? "🎁 The gift exchange is happening right now!" : "Thanks for the laughs and the gifts! Merry Christmas! 🎄";
+    }
+  };
+  tick(); setInterval(tick, 1000);
+
+  /* calendar */
+  const z = d => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const desc = "Bring one beautifully wrapped gift and your festive spirit!";
+  $("gcal").href = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(TITLE) + "&dates=" + z(START) + "/" + z(END) + "&details=" + encodeURIComponent(desc);
+  $("ocal").href = "https://outlook.office.com/calendar/0/deeplink/compose?subject=" + encodeURIComponent(TITLE) + "&startdt=" + encodeURIComponent(START.toISOString()) + "&enddt=" + encodeURIComponent(END.toISOString()) + "&body=" + encodeURIComponent(desc);
+  $("ics").addEventListener("click", () => {
+    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//GiftExchange2026//EN", "BEGIN:VEVENT", "UID:gift-exchange-2026@invite",
+      "DTSTAMP:" + z(new Date()), "DTSTART:" + z(START), "DTEND:" + z(END), "SUMMARY:" + TITLE, "DESCRIPTION:" + desc.replace(/,/g, "\\,"),
+      "BEGIN:VALARM", "TRIGGER:-PT30M", "ACTION:DISPLAY", "DESCRIPTION:Gift exchange in 30 minutes. Got your gift?", "END:VALARM",
+      "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+    a.download = "christmas-gift-exchange.ics"; document.body.appendChild(a); a.click(); a.remove(); toast("Calendar file downloaded 📅");
+  });
+
+  /* dice */
+  const pips = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+  document.querySelectorAll(".face").forEach(f => {
+    const n = +f.className.match(/f(\d)/)[1];
+    f.innerHTML = Array.from({ length: 9 }, (_, i) => pips[n].includes(i + 1) ? "<i></i>" : "<span></span>").join("");
+  });
+  const show = { 1: [0, 0], 6: [0, 180], 2: [0, -90], 5: [0, 90], 3: [-90, 0], 4: [90, 0] };
+  const fortunes = {
+    1: ["Rolled a 1!", "Steady hands. A quiet start can still win the best gift."],
+    2: ["Rolled a 2!", "Twice the luck, double the fun."],
+    3: ["Rolled a 3!", "The magic number. Something sneaky might be coming your way."],
+    4: ["Rolled a 4!", "Four-tunate! The odds are on your side."],
+    5: ["Rolled a 5!", "High five! Your gift karma looks strong."],
+    6: ["Rolled a 6!", "Jackpot! Santa's favourite roll. 🎅"]
+  };
+  let spins = 0, rolling = false;
+  const roll = () => {
+    if (rolling) return; rolling = true;
+    const n = 1 + Math.floor(Math.random() * 6), [x, y] = show[n];
+    spins++;
+    $("cube").style.transform = `rotateX(${x + 720 * spins}deg) rotateY(${y + 720 * spins}deg)`;
+    $("result").innerHTML = "<b>Rolling…</b>Fingers crossed 🤞";
+    setTimeout(() => {
+      const [t, m] = fortunes[n]; const r = $("result"); r.textContent = "";
+      const b = document.createElement("b"); b.textContent = t; r.append(b, m);
+      if (n === 6) burst(); rolling = false;
+    }, reduce ? 50 : 1450);
+  };
+  $("roll").addEventListener("click", roll);
+  $("cube").addEventListener("click", roll);
+  $("cube").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); roll(); } });
+
+  /* checklist (remembered on this device) */
+  const KEY = "gx26-check";
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  const boxes = [...document.querySelectorAll("#check input")];
+  const upd = () => {
+    const n = boxes.filter(b => b.checked).length;
+    $("bar").style.width = (n / boxes.length * 100) + "%";
+    $("ready").textContent = n === boxes.length ? "You're all set! Santa approves. 🎅" : n ? n + " of " + boxes.length + " done" : "";
+  };
+  boxes.forEach(b => {
+    b.checked = !!saved[b.dataset.k];
+    b.addEventListener("change", () => {
+      saved[b.dataset.k] = b.checked; try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+      upd(); if (boxes.every(x => x.checked)) burst();
+    });
+  });
+  upd();
+}
+</script>
+</body>
+</html>
