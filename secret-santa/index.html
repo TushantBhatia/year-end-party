@@ -145,6 +145,29 @@ main{position:relative;z-index:1}
 .go small{font-weight:800;font-size:12px;color:#8a6f4c}
 .window{position:relative;z-index:1;color:#e9eef5;font-weight:700;margin-top:4px}
 .quip{position:relative;z-index:1;min-height:3em;margin:10px 0 26px;color:#fff6e0;font-family:Fraunces;font-style:italic;font-size:18px;transition:opacity .4s}
+
+.tstar{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;animation:twk 2.4s ease-in-out infinite}
+@keyframes twk{50%{opacity:.15;transform:scale(.5)}}
+.tsnow{position:absolute;top:-8px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.85;animation:tfall linear infinite;z-index:0}
+@keyframes tfall{to{transform:translate(var(--dx),330px)}}
+.trail{position:absolute;width:5px;height:5px;border-radius:50%;background:#f2d27a;box-shadow:0 0 8px #f2d27a;pointer-events:none;animation:trailfade 1.2s ease-out forwards}
+@keyframes trailfade{to{opacity:0;transform:translateY(14px) scale(.3)}}
+.sleigh .legs{animation:gallop .35s ease-in-out infinite alternate;transform-origin:135px 40px}
+@keyframes gallop{to{transform:skewX(14deg)}}
+.slot{animation:drop .6s cubic-bezier(.3,1.6,.5,1) both;animation-delay:var(--dl)}
+@keyframes drop{from{transform:translateY(-60px) rotate(-30deg);opacity:0}}
+.slot.wait{animation:blinkslot 1s steps(2) infinite,wobble 2.2s ease-in-out infinite}
+@keyframes wobble{0%,70%,100%{rotate:0deg}80%{rotate:-8deg}90%{rotate:8deg}}
+.wcard{animation:bob 2.4s ease-in-out infinite;animation-delay:var(--wd)}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.wcard .orn{animation:swing 2s ease-in-out infinite;transform-origin:50% 0}
+@keyframes swing{50%{transform:rotate(10deg)}}
+.go b.tick{animation:tick .35s ease-out}
+@keyframes tick{from{transform:translateY(-8px);opacity:.2}}
+.tracker h2{animation:glowtxt 2.6s ease-in-out infinite}
+@keyframes glowtxt{50%{text-shadow:0 0 18px rgba(242,210,122,.7)}}
+.tracker .moon{animation:moonglow 4s ease-in-out infinite}
+@keyframes moonglow{50%{filter:drop-shadow(0 0 10px #f6e7b0)}}
 .tracker.ready .slot.wait{background:var(--c);border:0;animation:none}
 @media(max-width:420px){.mgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -190,7 +213,7 @@ main{position:relative;z-index:1}
           <rect x="22" y="10" width="14" height="13" fill="#2f6b3f"/><rect x="38" y="6" width="16" height="17" fill="#e8c96a"/><rect x="56" y="13" width="10" height="10" fill="#7a4aa6"/>
           <circle cx="30" cy="12" r="5" fill="#f5ead2"/><path d="M24 10 l8 -10 8 10z" fill="#c5283d"/>
           <path d="M76 34 Q100 26 118 34" stroke="#a37a4c" stroke-width="2" fill="none"/>
-          <g fill="#a37a4c"><ellipse cx="135" cy="36" rx="16" ry="8"/><rect x="125" y="40" width="3" height="14"/><rect x="142" y="40" width="3" height="14"/><circle cx="153" cy="28" r="6"/><path d="M151 22 l-4 -10 M155 22 l4 -10" stroke="#a37a4c" stroke-width="2"/></g>
+          <g fill="#a37a4c"><ellipse cx="135" cy="36" rx="16" ry="8"/><g class="legs"><rect x="125" y="40" width="3" height="14"/><rect x="142" y="40" width="3" height="14"/></g><circle cx="153" cy="28" r="6"/><path d="M151 22 l-4 -10 M155 22 l4 -10" stroke="#a37a4c" stroke-width="2"/></g>
           <circle cx="159" cy="28" r="2.6" fill="#ff3b3b"/>
         </svg>
       </div>
@@ -307,11 +330,23 @@ main{position:relative;z-index:1}
     $("trCount").textContent = 11 - WAITING.length;
     WAITING.forEach(n => { const c = el("div", "wcard"); const t = el("span"); t.append(document.createTextNode(n)); const sm = el("small", "dots", "gift on its way"); t.append(sm); c.append(orn(n, 34), t); $("waitlist").append(c); });
     if (!WAITING.length) { $("tracker").classList.add("ready"); $("trTitle").textContent = "All gifts loaded. Ready for take-off! 🛷"; $("waitlist").hidden = true; }
+
+    /* extra motion: stars, snow, sparkle trail, staggered gift drops, ticking digits */
+    if (!reduce) {
+      const tr = $("tracker"), sky = tr.querySelector(".sky");
+      for (let i = 0; i < 18; i++) { const st = document.createElement("i"); st.className = "tstar"; st.style.left = Math.random() * 100 + "%"; st.style.top = Math.random() * 60 + "%"; st.style.animationDelay = Math.random() * 2.4 + "s"; sky.append(st); }
+      for (let i = 0; i < 16; i++) { const f = document.createElement("i"); f.className = "tsnow"; f.style.left = Math.random() * 100 + "%"; f.style.setProperty("--dx", (Math.random() * 40 - 20) + "px"); f.style.animationDuration = 5 + Math.random() * 6 + "s"; f.style.animationDelay = -Math.random() * 10 + "s"; f.style.width = f.style.height = 2 + Math.random() * 4 + "px"; tr.append(f); }
+      const sl = sky.querySelector(".sleigh");
+      setInterval(() => { const r = sl.getBoundingClientRect(), k = sky.getBoundingClientRect(); if (r.right < k.left || r.left > k.right) return;
+        const d = document.createElement("i"); d.className = "trail"; d.style.left = (r.left - k.left + 12) + "px"; d.style.top = (r.top - k.top + 42 + Math.random() * 10) + "px"; sky.append(d); setTimeout(() => d.remove(), 1200); }, 90);
+    }
+    document.querySelectorAll("#slots .slot").forEach((d, i) => d.style.setProperty("--dl", (i * .08) + "s"));
+    document.querySelectorAll("#waitlist .wcard").forEach((c, i) => c.style.setProperty("--wd", (i * .6) + "s"));
     let qi = 0; const quip = () => { const q = $("quip"); q.style.opacity = 0; setTimeout(() => { q.textContent = WAITING.length ? QUIPS[qi++ % QUIPS.length] : "Ho ho ho! Every gift is on board. See you at the party! 🎄"; q.style.opacity = 1; }, 400); };
     quip(); setInterval(quip, 5000);
     const tk = () => {
       const ms = START - Date.now();
-      if (ms > 0) { const t = Math.floor(ms / 1000); $("gm").textContent = String(Math.floor(t / 60)).padStart(2, "0"); $("gs").textContent = String(t % 60).padStart(2, "0"); }
+      if (ms > 0) { const t = Math.floor(ms / 1000); $("gm").textContent = String(Math.floor(t / 60)).padStart(2, "0"); const gs = $("gs"); gs.textContent = String(t % 60).padStart(2, "0"); gs.classList.remove("tick"); void gs.offsetWidth; gs.classList.add("tick"); }
       else { $("go").hidden = true; $("trWindow").innerHTML = "🎉 It's party time! Gather round for the gift exchange."; }
     };
     tk(); setInterval(tk, 1000);
