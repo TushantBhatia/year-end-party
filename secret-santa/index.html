@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secret Santa · Team Edition</title>
+<meta name="description" content="Add your wishes, wait for the Santa shuffle, then unwrap who you're gifting. Budget ₹500 · Exchange today 1–3 PM.">
+<meta property="og:title" content="🎅 Secret Santa · Team Edition">
+<meta property="og:description" content="Add your wishes, then unwrap who you're gifting. Budget ₹500 · 1–3 PM.">
+<meta name="theme-color" content="#0f3d2e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: cheeky, warm, quick; a team Secret Santa on the day.
+IDEA: a sealed Santa's sack: wishes go in, the shuffle happens, then you unlock your own tag.
+PICTURE: a gift tag you unlock with your secret word, then a gift that unwraps to your match.
+COLOUR and TYPE: evergreen, cranberry, gold, snow; Lilita One display + Nunito body.
+LAYOUT: hero + live status -> step 1 wishes (form) -> step 2 reveal -> shopping shortcuts.
+*/
+:root{--pine:#0f3d2e;--pine2:#174e3c;--red:#c8102e;--red2:#e23a4f;--gold:#f2c14e;--snow:#fdfbf7;--dim:#cfe3d8;--ink:#1f2a24;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--pine);color:var(--snow);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Lilita One",system-ui,sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+button,input,select{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+.wrap{max-width:900px;margin:0 auto;padding:0 max(4vw,16px)}
+canvas#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+main,footer{position:relative;z-index:1}
+
+.hero{padding:clamp(40px,7vw,72px) 0 20px}
+.pill{display:inline-block;background:var(--snow);color:var(--red);font-family:"Lilita One";padding:6px 14px;border-radius:999px;transform:rotate(-3deg)}
+.hero h1{font-size:clamp(44px,9vw,86px);margin:16px 0 0}
+.hero h1 span{color:var(--gold)}
+.meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.meta div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:10px 14px}
+.meta span{display:block;font-size:12px;color:var(--dim);font-weight:800;letter-spacing:.04em}
+.meta b{font-family:"Lilita One";font-weight:400;font-size:22px;color:var(--gold)}
+.status{margin-top:22px;display:flex;gap:12px;align-items:center;background:var(--snow);color:var(--ink);border-radius:16px;padding:14px 18px;font-weight:800}
+.status i{width:12px;height:12px;border-radius:50%;background:var(--gold);flex:none;animation:pulse 1.4s infinite}
+.status.live i{background:#2fa36b}
+@keyframes pulse{50%{opacity:.3}}
+
+section{padding:28px 0}
+.step{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:clamp(18px,3.5vw,30px)}
+.step h2{font-size:clamp(28px,4.4vw,38px)}
+.step h2 small{display:block;font-family:Nunito;font-size:14px;font-weight:800;color:var(--gold);letter-spacing:.06em;margin-bottom:6px}
+.step p{color:var(--dim);margin:8px 0 16px}
+.formbox{background:#fff;border-radius:16px;overflow:hidden}
+.formbox iframe{display:block;width:100%;height:980px;border:0}
+.toggle{background:none;border:2px solid var(--gold);color:var(--gold);border-radius:999px;padding:10px 18px;font-weight:800;min-height:46px}
+
+/* reveal */
+.unlock{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end}
+.unlock label{display:grid;gap:6px;font-weight:800;font-size:14px;color:var(--dim)}
+.unlock select,.unlock input{min-height:50px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:#0b2e22;color:var(--snow);padding:0 14px;font-size:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border-radius:999px;border:0;background:var(--gold);color:#2a1d00;font-weight:800;text-decoration:none}
+.btn.red{background:var(--red);color:#fff}
+.err{color:#ffb4b4;font-weight:800;min-height:1.6em;margin-top:10px}
+.locked{display:grid;place-items:center;text-align:center;padding:30px 10px;color:var(--dim)}
+.locked .lock{font-size:54px;line-height:1}
+
+.card{margin-top:22px;background:var(--snow);color:var(--ink);border-radius:22px;overflow:hidden}
+.card .top{background:var(--red);color:#fff;padding:24px 26px;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.07) 0 14px,transparent 14px 28px)}
+.card .top span{font-weight:800;font-size:14px;letter-spacing:.06em;opacity:.9}
+.card .top h3{font-size:clamp(40px,8vw,64px);margin-top:4px}
+.card .body{padding:22px 26px 26px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fact{background:#f3eee4;border-radius:14px;padding:12px 14px}
+.fact span{display:block;font-size:12px;font-weight:800;color:#6b5a3a;letter-spacing:.04em}
+.fact.wide{grid-column:1/-1}
+.ideas h4{font-family:"Lilita One";font-weight:400;font-size:26px;margin:24px 0 10px;color:var(--pine)}
+.idea{border:2px solid #ece3d2;border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.idea b{font-size:18px}
+.idea p{margin:4px 0 10px;color:#4d5a52;font-size:15px}
+.shops{display:flex;flex-wrap:wrap;gap:8px}
+.shops a{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:999px;background:#fff;border:2px solid var(--pine);color:var(--pine);font-weight:800;font-size:14px;text-decoration:none}
+.shops a:hover{background:var(--pine);color:#fff}
+.card .note{font-size:14px;color:#55605a;margin-top:14px}
+
+/* gift animation */
+.giftwrap{display:grid;place-items:center;padding:20px 0}
+.gift{position:relative;width:160px;height:160px}
+.gift .b{position:absolute;left:6%;right:6%;bottom:0;height:70%;background:var(--red);border-radius:8px}
+.gift .l{position:absolute;left:0;right:0;top:12%;height:22%;background:var(--red2);border-radius:8px;transition:transform .7s cubic-bezier(.3,1.6,.5,1)}
+.gift .v{position:absolute;left:44%;width:12%;top:12%;bottom:0;background:var(--gold)}
+.gift.shake{animation:shake .5s 3}
+.gift.open .l{transform:translateY(-120%) rotate(-20deg)}
+@keyframes shake{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+
+.shuffle{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(9,36,27,.94);text-align:center;padding:20px}
+.shuffle h2{font-size:clamp(34px,7vw,60px);color:var(--gold)}
+.names{font-family:"Lilita One";font-size:clamp(28px,6vw,48px);margin-top:16px;min-height:1.2em}
+
+.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.quick a{display:grid;place-items:center;text-align:center;min-height:64px;border-radius:16px;background:var(--snow);color:var(--ink);font-weight:800;text-decoration:none;padding:8px}
+.quick a small{display:block;font-weight:600;font-size:12px;color:#6b6b6b}
+footer{text-align:center;padding:30px 16px 40px;color:var(--dim)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,120px);visibility:hidden;background:var(--gold);color:#2a1d00;font-weight:800;padding:12px 18px;border-radius:12px;transition:transform .3s,visibility .3s;z-index:30}
+.toast.on{transform:translate(-50%,0);visibility:visible}
+@media(max-width:700px){
+  .unlock{grid-template-columns:minmax(0,1fr)}
+  .facts{grid-template-columns:minmax(0,1fr)}
+  .quick{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .formbox iframe{height:1150px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<main class="wrap">
+  <header class="hero">
+    <span class="pill">HO HO HO 🎅</span>
+    <h1>Secret Santa <span>Team Edition</span></h1>
+    <div class="meta">
+      <div><span>BUDGET</span><b>₹500</b> <small style="color:var(--dim)">a little over is fine</small></div>
+      <div><span>EXCHANGE</span><b>Today, 1–3 PM</b></div>
+      <div><span>PLAYERS</span><b id="count">11</b></div>
+    </div>
+    <div class="status" id="status" role="status"><i></i><span id="statusText">Step 1: add your wishes. The Santa shuffle starts soon.</span></div>
+  </header>
+
+  <!-- STEP 1: wishes -->
+  <section id="wishes">
+    <div class="step">
+      <h2><small>STEP 1</small>Tell your Santa what you love</h2>
+      <p>Hobbies, fandoms, a hint, things to avoid. Only your Santa sees your wishes.</p>
+      <button class="toggle" id="formToggle" hidden>Show the wishes form</button>
+      <div class="formbox" id="formBox">
+        <iframe title="Secret Santa wishes form" src="https://form.jotform.com/263551336820051" loading="lazy" allow="clipboard-write"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 2: reveal -->
+  <section id="reveal">
+    <div class="step">
+      <h2><small>STEP 2</small>Unwrap your match</h2>
+      <div class="locked" id="locked">
+        <div><div class="lock">🔒</div><p>Santa hasn't shuffled yet. This page updates by itself when he does, so keep it open.</p></div>
+      </div>
+      <div id="unlockArea" hidden>
+        <p>Open the private link you got in a message, or pick your name and type your <b>Santa code</b> from it. You'll only ever see <b>your own</b> match.</p>
+        <form class="unlock" id="unlockForm" autocomplete="off">
+          <label>Your name<select id="who" required><option value="">Choose…</option></select></label>
+          <label>Santa code<input id="word" type="text" required placeholder="e.g. SNOW-TINSEL-42" autocapitalize="characters" spellcheck="false"></label>
+          <button class="btn" type="submit">Unwrap 🎁</button>
+        </form>
+        <div class="err" id="err" role="alert"></div>
+      </div>
+      <div class="giftwrap" id="giftAnim" hidden><div class="gift" id="gift"><span class="b"></span><span class="v"></span><span class="l"></span></div></div>
+      <div id="result"></div>
+    </div>
+  </section>
+
+  <!-- shortcuts -->
+  <section>
+    <div class="step">
+      <h2><small>QUICK SHOP</small>Order in minutes</h2>
+      <div class="quick">
+        <a href="https://blinkit.com/s/?q=gift" target="_blank" rel="noopener">Blinkit<small>gifts</small></a>
+        <a href="https://www.zeptonow.com/search?query=gift" target="_blank" rel="noopener">Zepto<small>gifts</small></a>
+        <a href="https://www.swiggy.com/instamart/search?query=gift" target="_blank" rel="noopener">Instamart<small>gifts</small></a>
+        <a href="https://claude.ai/new?q=Suggest%20unique%20Secret%20Santa%20gifts%20under%20%E2%82%B9500%20in%20India%20that%20I%20can%20get%20quickly%20on%20Blinkit%2C%20Zepto%20or%20Instamart.%20My%20person%20is%20into%3A%20" target="_blank" rel="noopener">Ask Claude<small>for ideas</small></a>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>Made with 🎄 for the team · Keep it secret, keep it fun</footer>
+<div class="shuffle" id="shuffle" hidden aria-live="polite"><div><h2>🎅 Santa is shuffling…</h2><div class="names" id="shufNames"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const toast = m => { const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2400); };
+
+  /* snow */
+  const cv = $("snow"), cx = cv.getContext("2d"); let fl = [];
+  const fit = () => { cv.width = innerWidth; cv.height = innerHeight; fl = Array.from({ length: Math.min(110, innerWidth / 10 | 0) }, () => ({ x: Math.random() * cv.width, y: Math.random() * cv.height, r: 1 + Math.random() * 2.4, s: .3 + Math.random() * .8, w: Math.random() * 6 })); };
+  fit(); addEventListener("resize", fit);
+  const snow = () => { cx.clearRect(0, 0, cv.width, cv.height); cx.fillStyle = "rgba(255,255,255,.75)";
+    for (const f of fl) { f.y += f.s; f.w += .01; f.x += Math.sin(f.w) * .4; if (f.y > cv.height) { f.y = -4; f.x = Math.random() * cv.width; } cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 6.3); cx.fill(); }
+    requestAnimationFrame(snow); };
+  if (!reduce) snow();
+
+  /* confetti */
+  const burst = () => { if (reduce) return; const cols = ["#c8102e", "#f2c14e", "#fdfbf7", "#2fa36b"];
+    for (let i = 0; i < 60; i++) { const p = document.createElement("i"), a = Math.random() * 6.28, d = 120 + Math.random() * 260;
+      p.style.cssText = `position:fixed;left:50%;top:45%;width:9px;height:14px;background:${cols[i % 4]};z-index:40;border-radius:2px;pointer-events:none;transition:transform 1.1s cubic-bezier(.2,.8,.3,1),opacity 1.1s`;
+      document.body.appendChild(p); requestAnimationFrame(() => { p.style.transform = `translate(${Math.cos(a) * d}px,${Math.sin(a) * d + 160}px) rotate(${Math.random() * 720}deg)`; p.style.opacity = "0"; });
+      setTimeout(() => p.remove(), 1200); } };
+
+  /* match state: polls match.json; when it appears the reveal unlocks live */
+  let match = null, seenShuffle = false;
+  try { seenShuffle = localStorage.getItem("ss26-seen") === "1"; } catch (e) {}
+  const playShuffle = names => new Promise(res => {
+    if (reduce || seenShuffle) return res();
+    $("shuffle").hidden = false; let i = 0;
+    const t = setInterval(() => { $("shufNames").textContent = names[i++ % names.length]; }, 90);
+    setTimeout(() => { clearInterval(t); $("shufNames").textContent = "Done! 🎁"; burst();
+      setTimeout(() => { $("shuffle").hidden = true; res(); }, 900); }, 2600);
+    try { localStorage.setItem("ss26-seen", "1"); } catch (e) {}
+    seenShuffle = true;
+  });
+  const goLive = async m => {
+    match = m;
+    const names = Object.keys(m.entries).sort();
+    $("count").textContent = names.length;
+    $("who").innerHTML = '<option value="">Choose…</option>' + names.map(n => `<option>${n.replace(/[&<>"']/g, "")}</option>`).join("");
+    await playShuffle(names);
+    $("status").classList.add("live");
+    $("statusText").textContent = "🎅 Santa has shuffled! Unwrap your match below.";
+    $("locked").hidden = true; $("unlockArea").hidden = false;
+    $("formBox").hidden = true; $("formToggle").hidden = false;
+    $("reveal").scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+    const h = decodeURIComponent(location.hash.slice(1));
+    const cut = h.indexOf("/");
+    if (cut > 0 && m.entries[h.slice(0, cut)]) {
+      $("who").value = h.slice(0, cut); $("word").value = h.slice(cut + 1);
+      $("unlockForm").requestSubmit();
+    }
+  };
+  const poll = async () => {
+    if (match) return;
+    try {
+      const r = await fetch("match.json?t=" + Date.now(), { cache: "no-store" });
+      if (r.ok) { const m = await r.json(); if (m && m.entries) { goLive(m); return; } }
+    } catch (e) {}
+    setTimeout(poll, 20000);
+  };
+  poll();
+  $("formToggle").addEventListener("click", () => { const h = $("formBox").hidden; $("formBox").hidden = !h; $("formToggle").textContent = h ? "Hide the wishes form" : "Show the wishes form"; });
+
+  /* decrypt: PBKDF2(secret word) -> AES-GCM */
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const unlock = async (entry, word) => {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(word.trim().toLowerCase()), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(entry.salt), iterations: match.iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(entry.iv) }, key, b64(entry.ct));
+    return JSON.parse(new TextDecoder().decode(pt));
+  };
+
+  const q = s => encodeURIComponent(s);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const shopLinks = query => {
+    const w = el("div", "shops");
+    [["Blinkit", "https://blinkit.com/s/?q=" + q(query)], ["Zepto", "https://www.zeptonow.com/search?query=" + q(query)],
+     ["Instamart", "https://www.swiggy.com/instamart/search?query=" + q(query)], ["Amazon", "https://www.amazon.in/s?k=" + q(query)]]
+      .forEach(([n, u]) => { const a = el("a", "", n); a.href = u; a.target = "_blank"; a.rel = "noopener"; w.append(a); });
+    return w;
+  };
+  const render = d => {
+    const out = $("result"); out.textContent = "";
+    const card = el("div", "card");
+    const top = el("div", "top"); top.append(el("span", "", "HI " + d.you.toUpperCase() + ", YOU'RE THE SECRET SANTA FOR"), el("h3", "", d.giftee + " 🎁"));
+    const body = el("div", "body");
+    const facts = el("div", "facts");
+    const fact = (label, val, wide) => { if (!val) return; const f = el("div", "fact" + (wide ? " wide" : "")); f.append(el("span", "", label), document.createTextNode(val)); facts.append(f); };
+    fact("INTO", d.into || "They didn't fill in the form, so here are ideas that work for most people.", true);
+    fact("HINT", d.hint); fact("PLEASE AVOID", d.avoid); fact("FAVOURITE COLOUR", d.colour);
+    body.append(facts);
+    if (d.note) body.append(el("p", "note", d.note));
+    const ideas = el("div", "ideas"); ideas.append(el("h4", "", "Claude's gift ideas for " + d.giftee));
+    (d.ideas || []).forEach(it => { const c = el("div", "idea"); c.append(el("b", "", it.title), el("p", "", it.why), shopLinks(it.query)); ideas.append(c); });
+    const more = el("a", "btn red", "✨ Ask Claude for more ideas");
+    more.target = "_blank"; more.rel = "noopener";
+    more.href = "https://claude.ai/new?q=" + q(`Suggest 8 unique, non-generic Secret Santa gift ideas under ₹500 (a little over is okay) that I can buy today in India on Blinkit, Zepto, Instamart or Amazon. My colleague is into: ${d.into || "unknown"}. Hint: ${d.hint || "none"}. Avoid: ${d.avoid || "nothing specific"}. Favourite colour: ${d.colour || "unknown"}. Give a search keyword for each.`);
+    ideas.append(more);
+    body.append(ideas, el("p", "note", "Budget ₹500 (a little over is fine) · Exchange today, 1–3 PM · Keep it a secret! 🤫"));
+    card.append(top, body); out.append(card);
+  };
+
+  $("unlockForm").addEventListener("submit", async e => {
+    e.preventDefault(); $("err").textContent = "";
+    const who = $("who").value, word = $("word").value;
+    const entry = match && match.entries[who];
+    if (!entry || !word.trim()) { $("err").textContent = "Pick your name and type your Santa code."; return; }
+    let data;
+    try { data = await unlock(entry, word); }
+    catch (x) { $("err").textContent = "That code doesn't match this name. Check both and try again."; return; }
+    $("unlockArea").hidden = true; $("result").textContent = "";
+    $("giftAnim").hidden = false; const g = $("gift"); g.className = "gift shake";
+    setTimeout(() => { g.classList.add("open"); burst(); }, reduce ? 0 : 1500);
+    setTimeout(() => { $("giftAnim").hidden = true; render(data); }, reduce ? 0 : 2300);
+  });
+}
+</script>
+</body>
+</html>
