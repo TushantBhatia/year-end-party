@@ -312,26 +312,35 @@ main{position:relative;z-index:1}
   const g0 = $("mgrid"); PEOPLE.forEach(n => { const d = el("div"); d.append(orn(n, 56), document.createTextNode(n)); g0.append(d); }); $("mcount").textContent = "(" + PEOPLE.length + ")";
 
 
-  /* sleigh tracker: edit WAITING as people hand in their gifts */
+  /* sleigh tracker: live from status.json (polled every 15 s) */
   {
-    const WAITING = ["Nishant"];
     const START = new Date("2026-12-22T14:45:00+05:30");
-    const QUIPS = [
-      "Rudolph has done his stretches. Just ONE gift left to load!",
-      "Elves on standby. Wrapping paper on standby. Patience on standby-ish.",
-      "Santa checked the list twice. One name is still blinking. 👀",
-      "Fun fact: Santa's sleigh can't take off with empty gift slots. Those are the rules.",
-      "Astha's gift is on board! ✅ Just one more present, team!",
-      "Nishant, the reindeer are giving you the puppy eyes. 🦌"
-    ];
     const cols = ["#c5283d", "#2f6b3f", "#e8c96a", "#3c8bb0", "#7a4aa6"];
-    const slots = $("slots");
-    for (let i = 0; i < 11; i++) { const d = document.createElement("i"); d.className = "slot" + (i >= 11 - WAITING.length ? " wait" : ""); d.style.setProperty("--c", cols[i % cols.length]); slots.append(d); }
-    $("trCount").textContent = 11 - WAITING.length;
-    WAITING.forEach(n => { const c = el("div", "wcard"); const t = el("span"); t.append(document.createTextNode(n)); const sm = el("small", "dots", "gift on its way"); t.append(sm); c.append(orn(n, 34), t); $("waitlist").append(c); });
-    if (!WAITING.length) { $("tracker").classList.add("ready"); $("trTitle").textContent = "All gifts loaded. Ready for take-off! 🛷"; $("waitlist").hidden = true; }
-
-    /* extra motion: stars, snow, sparkle trail, staggered gift drops, ticking digits */
+    let WAITING = ["Nishant"], first = true, qi = 0;
+    const quipsFor = w => w.length ? [
+      "Rudolph has done his stretches. Just " + (w.length === 1 ? "ONE gift" : w.length + " gifts") + " left to load!",
+      "Elves on standby. Wrapping paper on standby. Patience on standby-ish.",
+      "Santa checked the list twice. " + (w.length === 1 ? "One name is" : w.length + " names are") + " still blinking. 👀",
+      "Fun fact: Santa's sleigh can't take off with empty gift slots. Those are the rules.",
+      w.join(" & ") + ", the reindeer are giving you the puppy eyes. 🦌"
+    ] : ["Ho ho ho! Every gift is on board. See you at the party! 🎄", "Sleigh fully loaded. Rudolph's nose is at maximum brightness. 🔴", "All 11 gifts aboard. Let the unwrapping begin! 🎁"];
+    const render = w => {
+      const prevLoaded = 11 - WAITING.length; WAITING = w;
+      const slots = $("slots"); slots.textContent = "";
+      for (let i = 0; i < 11; i++) { const d = document.createElement("i"); d.className = "slot" + (i >= 11 - w.length ? " wait" : "");
+        d.style.setProperty("--c", cols[i % cols.length]); d.style.setProperty("--dl", (first ? i * .08 : (i >= prevLoaded && i < 11 - w.length ? .1 : 0)) + "s");
+        if (!first && !(i >= prevLoaded && i < 11 - w.length) && !d.classList.contains("wait")) d.style.animation = "none";
+        slots.append(d); }
+      $("trCount").textContent = 11 - w.length;
+      const wl = $("waitlist"); wl.textContent = "";
+      w.forEach((n, i) => { const c = el("div", "wcard"); c.style.setProperty("--wd", (i * .6) + "s"); const t = el("span"); t.append(document.createTextNode(n), el("small", "dots", "gift on its way")); c.append(orn(n, 34), t); wl.append(c); });
+      wl.hidden = !w.length;
+      $("tracker").classList.toggle("ready", !w.length);
+      $("trTitle").textContent = !w.length ? "All gifts loaded. Ready for take-off! 🛷" : w.length === 1 ? "One gift to go!" : "Almost ready for take-off!";
+      if (!first && 11 - w.length > prevLoaded) { burst(); toast("🎁 A gift just landed on the sleigh!"); }
+      first = false;
+    };
+    render(WAITING);
     if (!reduce) {
       const tr = $("tracker"), sky = tr.querySelector(".sky");
       for (let i = 0; i < 18; i++) { const st = document.createElement("i"); st.className = "tstar"; st.style.left = Math.random() * 100 + "%"; st.style.top = Math.random() * 60 + "%"; st.style.animationDelay = Math.random() * 2.4 + "s"; sky.append(st); }
@@ -340,9 +349,7 @@ main{position:relative;z-index:1}
       setInterval(() => { const r = sl.getBoundingClientRect(), k = sky.getBoundingClientRect(); if (r.right < k.left || r.left > k.right) return;
         const d = document.createElement("i"); d.className = "trail"; d.style.left = (r.left - k.left + 12) + "px"; d.style.top = (r.top - k.top + 42 + Math.random() * 10) + "px"; sky.append(d); setTimeout(() => d.remove(), 1200); }, 90);
     }
-    document.querySelectorAll("#slots .slot").forEach((d, i) => d.style.setProperty("--dl", (i * .08) + "s"));
-    document.querySelectorAll("#waitlist .wcard").forEach((c, i) => c.style.setProperty("--wd", (i * .6) + "s"));
-    let qi = 0; const quip = () => { const q = $("quip"); q.style.opacity = 0; setTimeout(() => { q.textContent = WAITING.length ? QUIPS[qi++ % QUIPS.length] : "Ho ho ho! Every gift is on board. See you at the party! 🎄"; q.style.opacity = 1; }, 400); };
+    const quip = () => { const q = $("quip"), list = quipsFor(WAITING); q.style.opacity = 0; setTimeout(() => { q.textContent = list[qi++ % list.length]; q.style.opacity = 1; }, 400); };
     quip(); setInterval(quip, 5000);
     const tk = () => {
       const ms = START - Date.now();
@@ -350,6 +357,19 @@ main{position:relative;z-index:1}
       else { $("go").hidden = true; $("trWindow").innerHTML = "🎉 It's party time! Gather round for the gift exchange."; }
     };
     tk(); setInterval(tk, 1000);
+
+    /* live updates: status.json drives the tracker; a new "rev" reloads the page */
+    let rev = null;
+    const check = async () => {
+      try {
+        const r = await fetch("status.json?t=" + Date.now(), { cache: "no-store" });
+        if (r.ok) { const st = await r.json();
+          if (rev === null) rev = st.rev; else if (st.rev !== rev) { location.reload(); return; }
+          if (Array.isArray(st.waiting) && st.waiting.join() !== WAITING.join()) render(st.waiting.filter(n => typeof n === "string").slice(0, 11));
+        }
+      } catch (e) {}
+    };
+    check(); setInterval(check, 15000);
   }
 
   let match = null, seen = false; try { seen = localStorage.getItem("ss26-seen") === "1"; } catch (e) {}
